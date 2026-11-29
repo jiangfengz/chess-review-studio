@@ -477,6 +477,24 @@ def api_learn_courses():
         return jsonify({"error": str(e)}), 500
 
 
+# ---------------------------------------------------------------- 本机扩展
+
+def load_local_extension():
+    """可选的本机扩展：local/ 目录不进仓库，存在时由它注册额外的页面和接口，并返回顶栏入口。"""
+    if not os.path.isfile(os.path.join(BASE, "local", "__init__.py")):
+        return []
+    import local
+    return list(local.register(app, cfg=cfg, gpt=gpt, records=RECORDS) or [])
+
+
+extra_nav = load_local_extension()
+
+
+@app.get("/api/nav")
+def api_nav():
+    return jsonify(extra_nav)
+
+
 # ---------------------------------------------------------------- 启动
 
 def free_port(start):

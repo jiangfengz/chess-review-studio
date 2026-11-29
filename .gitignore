@@ -30,3 +30,6 @@ __pycache__/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# 可选的本机扩展（不进仓库）
+/local/
