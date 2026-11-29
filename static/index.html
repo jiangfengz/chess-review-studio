@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Review Studio · 国际象棋复盘室</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="pcW" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".64" stop-color="#ffffff"/>
+      <stop offset=".64" stop-color="#dcdcdc"/><stop offset="1" stop-color="#dcdcdc"/>
+    </linearGradient>
+    <linearGradient id="pcB" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#6a6663"/><stop offset=".64" stop-color="#6a6663"/>
+      <stop offset=".64" stop-color="#504c49"/><stop offset="1" stop-color="#504c49"/>
+    </linearGradient>
+  </defs>
+</svg>
+<header class="topbar">
+  <div class="brand">♞&#xFE0E; 国际象棋复盘室</div>
+  <div class="game-title" id="gameTitle">还没有对局</div>
+  <div class="top-actions">
+    <button id="btnNew" class="btn primary">新的对局</button>
+    <button id="btnHistory" class="btn">历史对局</button>
+    <a class="btn" href="/watch">观赛</a>
+    <a class="btn" href="/stats">个人统计</a>
+    <a class="btn" href="/learn">开局库</a>
+  </div>
+</header>
+
+<main class="layout" id="layout">
+  <!-- 左：棋盘 -->
+  <section class="board-col">
+    <div class="player-tag" id="tagTop"></div>
+    <div class="board-wrap">
+      <div class="evalbar" id="evalbar" role="img" aria-label="局面评估"><div class="evalbar-white" id="evalbarWhite"></div><span class="evalbar-text" id="evalbarText">0.0</span></div>
+      <div class="board" id="board">
+        <div class="squares" id="squares"></div>
+        <svg class="arrows" id="arrows" viewBox="0 0 800 800" preserveAspectRatio="none">
+          <defs>
+            <marker id="headBest" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#5fae3e"/></marker>
+            <marker id="headNext" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#3d8bd8"/></marker>
+            <marker id="headLine" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#e39b2d"/></marker>
+            <marker id="headThreat" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#d6403a"/></marker>
+          </defs>
+          <g id="arrowLayer"></g>
+        </svg>
+      </div>
+    </div>
+    <div class="player-tag" id="tagBottom"></div>
+    <div class="nav">
+      <button class="btn icon" id="navStart" title="开始（Home）">⏮</button>
+      <button class="btn icon" id="navPrev" title="上一步（←）">◀</button>
+      <button class="btn icon" id="navNext" title="下一步（→）">▶</button>
+      <button class="btn icon" id="navEnd" title="最后（End）">⏭</button>
+      <span class="sep"></span>
+      <button class="btn icon" id="navFlip" title="翻转棋盘（F）">⇅</button>
+      <label class="toggle"><input type="checkbox" id="optBest" checked> 应走着法</label>
+      <label class="toggle"><input type="checkbox" id="optNext" checked> 下一步最佳</label>
+      <label class="toggle" title="如果对手能连走两步，他下一步想走什么（红箭头）"><input type="checkbox" id="optThreat"> 显示威胁</label>
+      <span class="sep"></span>
+      <label class="toggle">棋子 <select id="pieceStyle" class="mini"><option value="classic">经典</option><option value="svg">卡通</option><option value="glyph">符号</option></select></label>
+      <label class="toggle">棋盘 <select id="boardTheme" class="mini"><option value="blue">蓝色</option><option value="wood">木纹</option><option value="green">绿色</option></select></label>
+    </div>
+    <div class="threat-info hidden" id="threatInfo"></div>
+    <div class="graph-wrap">
+      <div class="graph-phases" id="graphPhases"></div>
+      <svg class="graph" id="graph" viewBox="0 0 600 90" preserveAspectRatio="none"></svg>
+      <div class="graph-tip hidden" id="graphTip"></div>
+    </div>
+    <p class="legend">评估是白方视角：正数白优，负数黑优，M3 = 3 步杀。点击或拖动棋子随时推演；绿箭头 = 应走着法，蓝箭头 = 下一步最佳，橙箭头 = 推演线路的下一步，红箭头 = 威胁。</p>
+  </section>
+
+  <!-- 中：分析 -->
+  <section class="panel analysis-col">
+    <div id="retryCard" class="retry-card hidden"></div>
+    <div id="exploreBar" class="explore-bar hidden"></div>
+    <div id="moveCard" class="card move-card"></div>
+    <div class="card summary" id="summary"></div>
+    <div class="card moves-card">
+      <div class="card-title">着法</div>
+      <div class="movelist" id="movelist"></div>
+    </div>
+  </section>
+
+  <!-- 右：GPT -->
+  <section class="panel chat-col">
+    <div class="chat-head">
+      <div class="card-title">GPT 教练</div>
+      <button class="btn small" id="chatReset" title="清空对话，下次提问重新开始">清空</button>
+    </div>
+    <div class="gpt-pick">
+      <label>模型 <select id="gptModel"></select></label>
+      <label>推理强度 <select id="gptEffort"></select></label>
+    </div>
+    <div class="muted small" id="gptInfo"></div>
+    <div class="chat-log" id="chatLog"></div>
+    <div class="quick" id="quick">
+      <button class="chip" data-q="请解释这一步：它好在哪里或错在哪里？对手接下来有什么威胁？">解释这一步</button>
+      <button class="chip" data-q="引擎推荐的着法为什么更好？它的思路和后续计划是什么？">为什么引擎推荐那步</button>
+      <button class="chip" data-q="在这个局面里，双方的计划分别是什么？我应该注意什么？">这个局面的计划</button>
+      <button class="chip" data-q="总结一下这盘棋我（学生）最主要的问题和值得学习的地方，给出 3 条具体建议。">总结整盘棋</button>
+    </div>
+    <form class="chat-input" id="chatForm">
+      <textarea id="chatText" rows="2" placeholder="问 GPT 关于当前局面的问题…（Enter 发送，Shift+Enter 换行）"></textarea>
+      <button class="btn primary" id="chatSend" type="submit">发送</button>
+    </form>
+  </section>
+</main>
+
+<!-- 新对局 -->
+<div class="modal hidden" id="modalNew">
+  <div class="modal-box">
+    <div class="modal-head"><h2>粘贴棋谱（PGN）</h2><button class="btn icon" data-close>✕</button></div>
+    <p class="muted small">在 chess.com 对局页点“分享 → PGN → 复制”，然后粘贴到这里；也可以打开 .pgn / .txt 文件，或者把文件拖进来。</p>
+    <textarea id="pgnText" rows="14" spellcheck="false" placeholder='[Event "Live Chess"]&#10;...&#10;1. e4 e5 2. Nf3 ...'></textarea>
+    <div class="form-row">
+      <label>分析深度
+        <select id="preset">
+          <option value="fast">快速</option>
+          <option value="standard">标准</option>
+          <option value="deep" selected>深入</option>
+        </select>
+      </label>
+      <label>我执
+        <select id="meSel">
+          <option value="">自动识别</option>
+          <option value="w">白方</option>
+          <option value="b">黑方</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="force"> 重新分析</label>
+      <span class="grow"></span>
+      <label class="btn">打开文件<input type="file" id="fileInput" accept=".pgn,.txt" hidden></label>
+      <button class="btn primary" id="btnAnalyze">开始分析</button>
+    </div>
+    <div class="progress hidden" id="progress"><div class="progress-bar" id="progressBar"></div><span id="progressText"></span></div>
+    <div class="error hidden" id="analyzeError"></div>
+  </div>
+</div>
+
+<!-- 历史 -->
+<div class="modal hidden" id="modalHistory">
+  <div class="modal-box">
+    <div class="modal-head"><h2>历史对局</h2><button class="btn icon" data-close>✕</button></div>
+    <div id="historyList" class="history"></div>
+  </div>
+</div>
+
+<script src="/static/pieces.js"></script>
+<script src="/static/board-view.js"></script>
+<script src="/static/evalbar.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

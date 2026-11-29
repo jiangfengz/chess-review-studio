@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>个人棋谱统计 · Chess Review Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/stats.css">
+</head>
+<body class="stats-page">
+  <header class="topbar">
+    <div class="brand">♞&#xFE0E; 国际象棋复盘室</div>
+    <nav class="top-actions" aria-label="主导航">
+      <a class="btn" href="/watch">观赛</a>
+      <a class="btn" href="/">复盘</a><a class="btn" href="/learn">开局库</a>
+    </nav>
+  </header>
+  <main class="stats-main">
+    <h1>个人棋谱统计</h1>
+    <form class="stats-filters" id="filters">
+      <label>我执<select name="side"><option value="">全部</option><option value="w">白方</option><option value="b">黑方</option></select></label>
+      <label>开局<select name="opening"><option value="">全部开局</option></select></label>
+      <label>对手<input name="opponent" type="search" placeholder="搜索对手" autocomplete="off"></label>
+      <label>阶段<select name="phase"><option value="">整盘</option><option value="opening">开局</option><option value="middlegame">中局</option><option value="endgame">残局</option></select></label>
+      <button type="reset" class="btn small">清除筛选</button>
+    </form>
+    <p id="status" role="status">正在读取本地棋谱…</p>
+    <div id="report" hidden>
+      <div class="stat-metrics">
+        <section><h2>对局</h2><strong id="gamesCount"></strong><span id="results"></span></section>
+        <section><h2>着法平均准确率</h2><strong id="accuracy"></strong><span id="accuracySample"></span></section>
+        <section><h2>关键失误</h2><strong id="errorCount"></strong><span>失误、严重失误、错失机会</span></section>
+        <section><h2>平均每步用时</h2><strong id="avgTime"></strong><span id="timeSample"></span></section>
+      </div>
+      <section class="stats-section">
+        <h2>各阶段关键失误</h2>
+        <div id="breakdown"></div>
+      </section>
+      <section class="stats-section">
+        <h2>对局与失误</h2>
+        <div id="gameList"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/static/stats.js"></script>
+</body>
+</html>

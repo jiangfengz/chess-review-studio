@@ -1,0 +1,17 @@
+{
+  "stockfish_path": "stockfish",
+  "usernames": [],
+  "engines": 2,
+  "threads_per_engine": 2,
+  "hash_mb": 128,
+  "presets": {
+    "fast": { "depth": 16, "seconds": 0.5 },
+    "standard": { "depth": 20, "seconds": 1.5 },
+    "deep": { "depth": 24, "seconds": 4.0 }
+  },
+  "default_preset": "deep",
+  "explore": { "depth": 20, "seconds": 1.5 },
+  "gpt_model": "",
+  "gpt_effort": "high",
+  "port": 8765
+}

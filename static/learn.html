@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开局库 · Chess Review Studio</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/learn.css">
+</head>
+<body class="learn">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="pcW" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".64" stop-color="#ffffff"/>
+      <stop offset=".64" stop-color="#dcdcdc"/><stop offset="1" stop-color="#dcdcdc"/>
+    </linearGradient>
+    <linearGradient id="pcB" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#6a6663"/><stop offset=".64" stop-color="#6a6663"/>
+      <stop offset=".64" stop-color="#504c49"/><stop offset="1" stop-color="#504c49"/>
+    </linearGradient>
+  </defs>
+</svg>
+<header class="topbar">
+  <div class="brand">♞&#xFE0E; 国际象棋复盘室 · 开局库</div>
+  <select id="courseSel" class="course-pick" title="选择开局"></select>
+  <div class="game-title" id="pageTitle">选一条线路开始学</div>
+  <div class="top-actions">
+    <a class="btn" href="/watch">观赛</a>
+    <a class="btn" id="reviewLink" href="/">复盘</a>
+    <a class="btn" href="/stats">个人统计</a>
+  </div>
+</header>
+<div id="lessonNotice" class="error hidden" role="status"></div>
+
+<main class="layout learn-layout">
+  <!-- 左：课程目录 -->
+  <aside class="panel tree-col">
+    <div class="card">
+      <div class="muted small course-sum" id="courseSum"></div>
+      <div class="course-prog" id="courseProg"></div>
+    </div>
+    <div class="card tree" id="tree"></div>
+  </aside>
+
+  <!-- 中：棋盘 -->
+  <section class="board-col">
+    <div class="player-tag" id="tagTop"></div>
+    <div class="board-wrap">
+      <div class="board" id="board">
+        <div class="squares" id="squares"></div>
+        <svg class="arrows" id="arrows" viewBox="0 0 800 800" preserveAspectRatio="none">
+          <defs>
+            <marker id="hd-green" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#5fae3e"/></marker>
+            <marker id="hd-red" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#d6403a"/></marker>
+            <marker id="hd-blue" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#3d8bd8"/></marker>
+            <marker id="hd-yellow" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#e0b52a"/></marker>
+            <marker id="hd-orange" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#e39b2d"/></marker>
+          </defs>
+          <g id="arrowLayer"></g>
+        </svg>
+      </div>
+    </div>
+    <div class="player-tag" id="tagBottom"></div>
+    <div class="nav">
+      <button class="btn icon" id="navStart" title="回到开头（Home）">⏮</button>
+      <button class="btn icon" id="navPrev" title="上一步（←）">◀</button>
+      <button class="btn icon" id="navNext" title="下一步（→）">▶</button>
+      <button class="btn icon" id="navEnd" title="到结尾（End）">⏭</button>
+      <button class="btn icon" id="navPlay" title="自动播放（空格）">⏵</button>
+      <button class="btn icon" id="navFlip" title="翻转棋盘（F）">⇅</button>
+      <span class="sep"></span>
+      <label class="toggle" title="橙色箭头标出线路的下一步"><input type="checkbox" id="optNext" checked> 下一步</label>
+      <label class="toggle" title="用本机 Stockfish 评估当前局面"><input type="checkbox" id="optEval" checked> 引擎评估</label>
+      <label class="toggle">棋子 <select id="pieceStyle" class="mini"><option value="classic">经典</option><option value="svg">卡通</option><option value="glyph">符号</option></select></label>
+      <label class="toggle">棋盘 <select id="boardTheme" class="mini"><option value="blue">蓝色</option><option value="wood">木纹</option><option value="green">绿色</option></select></label>
+    </div>
+  </section>
+
+  <!-- 右：讲解 -->
+  <section class="panel side-col">
+    <div class="card" id="lessonCard">
+      <div class="lesson-head">
+        <span class="kind" id="lineKind"></span>
+        <b id="lineTitle">选一条线路</b>
+      </div>
+      <div class="muted small" id="openingName"></div>
+      <div class="modes" id="modes">
+        <button class="mode on" data-mode="learn" title="一步步看讲解">学习</button>
+        <button class="mode" data-mode="practice" title="凭记忆走出你这一方的着法">练习</button>
+        <label class="toggle side-pick" id="sidePick">我执
+          <select id="sideSel" class="mini"><option value="w">白方</option><option value="b">黑方</option></select>
+        </label>
+      </div>
+      <div class="comment" id="comment"></div>
+      <div class="engine-line hidden" id="engineLine"></div>
+      <div class="actions" id="actions"></div>
+    </div>
+
+    <div class="card book-card">
+      <div class="card-title">线路 <span class="muted small" id="lineCount"></span></div>
+      <div class="book" id="book"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal hidden" id="promoModal">
+  <div class="modal-box promo-box">
+    <div class="modal-head"><h2>升变成</h2><button class="btn icon" id="promoCancel">✕</button></div>
+    <div class="promo" id="promoChoices"></div>
+  </div>
+</div>
+
+<script src="/static/pieces.js"></script>
+<script src="/static/learn.js"></script>
+</body>
+</html>

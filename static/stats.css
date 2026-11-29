@@ -1,0 +1,30 @@
+.stats-page .topbar { justify-content: space-between; }
+.stats-main { max-width: 1080px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 60px; }
+.stats-main h1 { margin: 0 0 18px; font-size: 26px; }
+.stats-main h2 { font-size: 17px; margin: 0 0 12px; }
+.stats-filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.stats-filters label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; min-width: 0; }
+.stats-filters input, .stats-filters select { min-width: 0; max-width: 100%; color: var(--text); background: var(--panel2); border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; }
+.stats-filters input { width: 11em; }
+.stats-filters .btn { align-self: end; padding: 6px 10px; }
+#status { color: var(--muted); }
+.stat-metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-bottom: 1px solid var(--border); padding: 4px 0 20px; gap: 16px; }
+.stat-metrics h2 { font-weight: 500; font-size: 14px; margin: 0; }
+.stat-metrics strong { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
+.stat-metrics span, .game-meta { color: var(--muted); font-size: 12px; }
+.stats-section { margin-top: 24px; }
+.phase-row { display: grid; width: 100%; grid-template-columns: 4em 1fr 3em; align-items: center; gap: 12px; padding: 7px 9px; cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--text); text-align: left; }
+.phase-row:hover, .phase-row[aria-pressed="true"] { background: var(--panel2); border-color: var(--border); border-radius: 5px; }
+.phase-track { display: block; height: 6px; background: var(--panel2); border-radius: 4px; }
+.phase-fill { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.phase-count { text-align: right; font-variant-numeric: tabular-nums; }
+.stats-game { padding: 11px 0; border-top: 1px solid var(--border); }
+.game-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.stats-game a { color: var(--accent); text-underline-offset: 3px; }
+.stats-game summary { cursor: pointer; width: fit-content; margin-top: 5px; }
+.error-links { display: flex; flex-wrap: wrap; gap: 7px 14px; margin: 7px 0; }
+@media(max-width: 680px) {
+  .stat-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .stats-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .stats-filters input { width: 100%; }
+}

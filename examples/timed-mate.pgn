@@ -1,0 +1,13 @@
+[Event "Clock annotation demo"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "White"]
+[Black "Black"]
+[Result "1-0"]
+[TimeControl "300+0"]
+
+1. e4 {[%clk 0:04:57] [%timestamp 30]} e5 {[%clk 0:04:56] [%timestamp 40]}
+2. Bc4 {[%clk 0:04:52] [%timestamp 50]} Nc6 {[%clk 0:04:50] [%timestamp 60]}
+3. Qh5 {[%clk 0:04:46] [%timestamp 60]} Nf6 {[%clk 0:04:46] [%timestamp 40]}
+4. Qxf7# {[%clk 0:04:43] [%timestamp 30]} 1-0

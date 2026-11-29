@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>观赛分析 · Chess Review Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/watch.css">
+</head>
+<body class="watch">
+  <header class="topbar">
+    <div class="brand">♞&#xFE0E; 国际象棋复盘室</div>
+    <nav class="top-actions" aria-label="主导航">
+      <a class="btn" href="/">复盘</a><a class="btn" href="/learn">开局库</a>
+      <a class="btn" href="/stats">个人统计</a>
+    </nav>
+  </header>
+  <main class="watch-main">
+    <div class="watch-heading"><h1>观赛分析</h1><button type="button" class="btn small" id="newGame">新一盘</button></div>
+    <div class="watch-grid">
+      <section class="watch-left" aria-label="实战录入">
+        <div class="board-heading"><strong id="positionLabel">开局</strong><span id="turn"></span></div>
+        <div class="watch-board-wrap">
+          <div class="evalbar pending" id="evalbar" role="img" aria-label="局面评估：正在读取">
+            <div class="evalbar-white"></div><span class="evalbar-text">…</span>
+          </div>
+          <div class="board" id="board">
+            <div class="squares" id="squares" aria-label="观赛棋盘"></div>
+            <svg class="arrows" viewBox="0 0 800 800" aria-hidden="true">
+              <defs>
+                <marker id="headNext" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#3d8bd8"/></marker>
+                <marker id="headLine" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#e39b2d"/></marker>
+              </defs>
+              <g id="arrowLayer"></g>
+            </svg>
+          </div>
+        </div>
+        <div class="board-tools" role="group" aria-label="棋谱导航">
+          <button class="btn icon" id="first" aria-label="到起点" title="到起点（Home）">⏮</button>
+          <button class="btn" id="prev" title="上一步（←）">◀ 上一步</button>
+          <button class="btn" id="next" title="下一步（→）">下一步 ▶</button>
+          <button class="btn icon" id="last" aria-label="到末步" title="到末步（End）">⏭</button>
+          <span id="stepCount" class="small muted"></span>
+          <button class="btn small" id="backView" title="返回上一次浏览的局面">↩ 返回上一处</button>
+          <button class="btn small" id="flip" title="翻转棋盘（F）">翻转棋盘</button>
+        </div>
+        <div class="board-tools" role="group" aria-label="棋盘显示">
+          <label class="toggle" title="蓝色箭头为当前首选，橙色箭头为推演线路的下一步"><input type="checkbox" id="optNext" checked> 着法箭头</label>
+          <label class="toggle">棋子 <select id="pieceStyle" class="mini"><option value="classic">经典</option><option value="svg">卡通</option><option value="glyph">符号</option></select></label>
+          <label class="toggle">棋盘 <select id="boardTheme" class="mini"><option value="blue">蓝色</option><option value="wood">木纹</option><option value="green">绿色</option></select></label>
+        </div>
+        <div id="exploreBar" class="explore-bar" hidden>
+          <div class="section-head"><strong id="variationBase"></strong><button class="btn small" id="exitLine" title="退出推演（Esc）">退出推演</button></div>
+          <div class="xmoves" id="trialMoves"></div>
+        </div>
+        <form id="entryForm" class="card">
+          <div class="section-head"><label id="entryLabel" for="notation">录入实战着法</label>
+            <div class="board-tools">
+              <button type="button" class="btn small" id="undo" title="撤销（Ctrl / ⌘ + Z）">撤销末着</button>
+              <button type="button" class="btn small" id="redo" title="恢复（Ctrl / ⌘ + Shift + Z）">恢复末着</button>
+            </div>
+          </div>
+          <div class="entry-row"><input id="notation" placeholder="例如 1.e4 e5 2.Nf3" autocomplete="off" spellcheck="false">
+            <button class="btn primary" id="submitMove">录入</button></div>
+          <p class="muted small" id="entryHint"></p>
+        </form>
+        <div id="notice" role="alert" hidden></div>
+        <div class="card">
+          <div class="section-head"><h2>实战棋谱</h2><div class="board-tools">
+            <button class="btn small" id="startTrial">自由推演</button>
+            <button class="btn small" id="backLive" hidden>回到最新实战</button>
+          </div></div>
+          <div id="scoreSheet"></div>
+        </div>
+      </section>
+      <section class="watch-right" aria-labelledby="engineTitle">
+        <div class="section-head"><h2 id="engineTitle">Stockfish 候选着法</h2><span class="muted small">正分白优 · 负分黑优</span></div>
+        <div id="engineStatus" role="status"></div>
+        <div id="candidates"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="promotion"><h2>选择升变棋子</h2><div id="promotionOptions"></div><button class="btn small" id="cancelPromotion">取消</button></dialog>
+  <script src="/static/pieces.js"></script>
+  <script src="/static/board-view.js"></script>
+  <script src="/static/evalbar.js"></script>
+  <script src="/static/watch.js"></script>
+</body>
+</html>

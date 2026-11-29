@@ -1,0 +1,32 @@
+# 本机设置、凭据和对局
+/config.json
+.env
+.env.*
+!.env.example
+/对局记录/
+*.pgn
+!/examples/*.pgn
+*.pem
+*.key
+
+# 本地引擎、虚拟环境和 Python 缓存
+/bin/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 核对工具的运行输出及开发记录
+/tools/.cache/
+/tools/reports/
+/tools/course_batch/
+/work/
+.codex/
+.claude/
+*.log
+
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
