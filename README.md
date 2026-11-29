@@ -81,6 +81,10 @@ python tools/verify_course.py courses/sicilian.py --line najdorf
 
 经典棋子的图形由 Colin M. L. Burnett 创作，开局命名表来自 lichess-org/chess-openings。第三方素材的来源和许可见随附说明。[第三方素材说明](THIRD_PARTY_NOTICES.md)
 
+## 贡献者
+
+开局库自由棋盘、引擎推演与课程匹配功能由 OpenAI Codex 协助开发。
+
 ## 许可
 
 本项目的代码和课程内容按 MIT 许可发布。第三方素材仍按各自的许可分发，见上方的第三方素材说明。[MIT 许可全文](LICENSE)
