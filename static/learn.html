@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/learn.css">
 </head>
-<body class="learn">
+<body class="learn free-board">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="pcW" x1="0" x2="1" y1="0" y2="0">
@@ -22,8 +22,10 @@
 </svg>
 <header class="topbar">
   <div class="brand">♞&#xFE0E; 国际象棋复盘室 · 开局库</div>
-  <select id="courseSel" class="course-pick" title="选择开局"></select>
-  <div class="game-title" id="pageTitle">选一条线路开始学</div>
+  <select id="courseSel" class="course-pick" aria-label="选择自由棋盘或开局课程" disabled>
+    <option value="">自由棋盘</option>
+  </select>
+  <div class="game-title" id="pageTitle"></div>
   <div class="top-actions">
     <a class="btn" href="/watch">观赛</a>
     <a class="btn" id="reviewLink" href="/">复盘</a>
@@ -81,7 +83,7 @@
     <div class="card" id="lessonCard">
       <div class="lesson-head">
         <span class="kind" id="lineKind"></span>
-        <b id="lineTitle">选一条线路</b>
+        <b id="lineTitle">自由推演</b>
       </div>
       <div class="muted small" id="openingName"></div>
       <div class="modes" id="modes">
@@ -97,7 +99,7 @@
     </div>
 
     <div class="card book-card">
-      <div class="card-title">线路 <span class="muted small" id="lineCount"></span></div>
+      <div class="card-title"><span id="bookTitle">对应课程</span> <span class="muted small" id="lineCount"></span></div>
       <div class="book" id="book"></div>
     </div>
   </section>

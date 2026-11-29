@@ -28,13 +28,14 @@ async function api(path, body) {
 
 const S = {
   courses: [], course: null, chapter: null, line: null,
-  mode: "learn", pos: 0,
+  mode: "free", pos: 0, free: { moves: [], pos: 0 },
+  catalogMessage: "正在读取开局课程…",
   explore: null,   // 学习时离开线路：{ base, moves: [{uci, san, label, from, to, fen}], note }
   practice: null,  // { side, pos, errors, wrongAt: Set, hint, msg, done, token }
   side: "w", flipped: false, pieceStyle: "classic",
   legal: new Map(), evals: new Map(), evalWait: new Set(),
   selected: null, flash: null, playTimer: null,
-  index: new Map(), // 课程里所有线路经过的局面：EPD → [{chapter, line, idx}]
+  index: new Map(), // 所有课程经过的局面：EPD → [{course, line, idx}]
   progress: {},
 };
 
@@ -45,9 +46,12 @@ function prog(line) { return S.progress[keyOf(line)] || {}; }
 function setProg(line, patch) { S.progress[keyOf(line)] = { ...prog(line), ...patch }; saveProgress(); renderTree(); }
 
 // ---------------------------------------------------------------- 局面
-function steps() { return S.line ? S.line.steps : []; }
+function steps() { return S.mode === "free" ? S.free.moves : S.line ? S.line.steps : []; }
 function fenAt(i) { return i > 0 ? steps()[i - 1].fen : START_FEN; }
-function linePos() { return S.mode === "practice" ? S.practice.pos : S.pos; }
+function linePos() {
+  if (S.mode === "free") return S.free.pos;
+  return S.mode === "practice" ? S.practice.pos : S.pos;
+}
 function currentFen() {
   if (S.mode === "learn" && S.explore) {
     const m = S.explore.moves;
@@ -89,22 +93,24 @@ async function legalFor(fen) {
 }
 
 function buildIndex() {
-  S.index = new Map();
-  for (const ch of S.course.chapters) {
-    for (const line of ch.lines) {
-      line.chapter = ch;
-      line.steps.forEach((s, i) => {
-        const k = epd(s.fen);
-        if (!S.index.has(k)) S.index.set(k, []);
-        S.index.get(k).push({ line, idx: i + 1 });
-      });
+  S.index.clear();
+  for (const course of S.courses) {
+    for (const ch of course.chapters) {
+      for (const line of ch.lines) {
+        line.chapter = ch;
+        line.steps.forEach((s, i) => {
+          const k = epd(s.fen);
+          if (!S.index.has(k)) S.index.set(k, []);
+          S.index.get(k).push({ course, line, idx: i + 1 });
+        });
+      }
     }
   }
 }
 
 // 其他线路里讲到这个局面的地方（排除当前线路；同一条线只取一次）
 function otherLinesAt(fen) {
-  const hits = (S.index.get(epd(fen)) || []).filter((h) => h.line !== S.line);
+  const hits = (S.index.get(epd(fen)) || []).filter((h) => h.line !== S.line && (!S.course || h.course === S.course));
   const seen = new Set();
   return hits.filter((h) => !seen.has(h.line) && seen.add(h.line));
 }
@@ -137,13 +143,14 @@ function sqXY(sq) {
 // 当前要画的格子标记和箭头
 function marks() {
   const out = { squares: [], arrows: [] };
-  if (!S.line) return out;
   const p = linePos();
-  if (S.mode === "learn" && S.explore) {
+  if (S.mode === "free" || S.explore) {
     const ev = $("optEval").checked && S.evals.get(currentFen());
     if (ev && ev.lines && ev.lines[0]) out.arrows.push({ uci: ev.lines[0].uci, color: "blue" });
+    if (S.mode === "free" && $("optNext").checked && p < steps().length) out.arrows.push({ uci: steps()[p].uci, color: "orange" });
     return out;
   }
+  if (!S.line) return out;
   const src = p > 0 ? steps()[p - 1] : { squares: S.line.intro_squares, arrows: S.line.intro_arrows };
   const showNotes = S.mode === "learn" || S.practice.done || $("optNotes").checked;
   if (showNotes) { out.squares.push(...(src.squares || [])); out.arrows.push(...(src.arrows || [])); }
@@ -202,6 +209,7 @@ function arrowSvg(uci, color) {
 }
 
 function canMove() {
+  if (S.mode === "free") return !S.legal.get(currentFen())?.game_over;
   if (!S.line) return false;
   if (S.mode === "learn") return true;
   const P = S.practice;
@@ -212,7 +220,13 @@ function onSquare(sq) {
   if (!canMove()) return;
   const fen = currentFen();
   const lg = S.legal.get(fen);
-  if (!lg) { legalFor(fen).then(() => renderBoard()); return; }
+  if (!lg && S.selected) {
+    const from = S.selected;
+    legalFor(fen).then(() => {
+      if (currentFen() === fen && S.selected === from) onSquare(sq);
+    }).catch(() => {});
+    return;
+  }
   if (S.selected && tryMove(S.selected, sq)) return;
   const p = parseFen(fen).pieces[sq];
   S.selected = p && p.color === turnOf(fen) && sq !== S.selected ? sq : null;
@@ -254,7 +268,7 @@ function initDrag() {
     return sq && board.contains(sq) ? sq.dataset.sq : null;
   };
   board.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !S.line) return;
+    if (e.button !== 0 || !canMove()) return;
     const sqEl = e.target.closest(".sq");
     if (!sqEl) return;
     const sq = sqEl.dataset.sq;
@@ -309,6 +323,12 @@ function flash(sq, kind) {
 function userMove(mv) {
   if (S.mode === "practice") { practiceMove(mv); return; }
   stopPlay();
+  if (S.mode === "free") {
+    const { moves, pos } = S.free;
+    if (moves[pos]?.uci !== mv.uci) moves.splice(pos, moves.length - pos, mv);
+    goto(pos + 1);
+    return;
+  }
   if (!S.explore && S.pos < steps().length && mv.uci === steps()[S.pos].uci) { goto(S.pos + 1); return; }
   // 离开线路：进入推演
   if (!S.explore) S.explore = { base: S.pos, moves: [] };
@@ -319,6 +339,12 @@ function userMove(mv) {
 }
 
 function goto(i) {
+  if (S.mode === "free") {
+    S.free.pos = Math.max(0, Math.min(steps().length, i));
+    S.selected = null;
+    afterMove();
+    return;
+  }
   if (!S.line) return;
   S.explore = null;
   S.pos = Math.max(0, Math.min(steps().length, i));
@@ -334,12 +360,14 @@ function backToLine() { if (S.explore) goto(S.explore.base); }
 function afterMove() {
   renderAll();
   const fen = currentFen();
-  legalFor(fen).then(() => { if (currentFen() === fen) renderBoard(); }).catch(() => {});
-  if (S.mode === "learn") loadEval(fen);
+  legalFor(fen).then(() => {
+    if (currentFen() === fen) { renderBoard(); renderTags(); }
+  }).catch(() => {});
+  if (S.mode !== "practice") loadEval(fen);
 }
 
 function step(d) {
-  if (S.mode !== "learn" || !S.line) return;
+  if (S.mode === "practice") return;
   if (S.explore) {
     if (d < 0) {
       S.explore.moves.pop();
@@ -351,17 +379,17 @@ function step(d) {
     }
     return;
   }
-  goto(S.pos + d);
+  goto(linePos() + d);
 }
 
 function togglePlay() {
   if (S.playTimer) { stopPlay(); return; }
-  if (S.mode !== "learn" || !S.line) return;
+  if (S.mode === "practice" || !steps().length) return;
   if (S.explore) backToLine();
-  if (S.pos >= steps().length) goto(0);
+  if (linePos() >= steps().length) goto(0);
   S.playTimer = setInterval(() => {
-    if (S.pos >= steps().length || S.explore || S.mode !== "learn") { stopPlay(); return; }
-    goto(S.pos + 1);
+    if (linePos() >= steps().length || S.explore || S.mode === "practice") { stopPlay(); return; }
+    goto(linePos() + 1);
   }, 1800);
   renderNav();
 }
@@ -404,7 +432,7 @@ function evalWords(ev) {
 
 function renderEngine() {
   const box = $("engineLine");
-  if (S.mode !== "learn" || !S.line || !$("optEval").checked) { box.classList.add("hidden"); return; }
+  if (S.mode === "practice" || !$("optEval").checked) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
   const fen = currentFen();
   const ev = S.evals.get(fen);
@@ -413,7 +441,32 @@ function renderEngine() {
   const best = ev.lines && ev.lines[0];
   box.innerHTML = `<span class="ev ${ev.cp > 40 ? "w" : ev.cp < -40 ? "b" : ""}">${esc(ev.text)}</span>` +
     `<span>${esc(evalWords(ev))}</span>` +
-    (best ? `<span class="muted small">引擎首选 <b>${esc(best.san)}</b>${best.line ? `：${esc(best.line)}` : ""}</span>` : "");
+    (best ? `<span class="muted small">引擎首选 <b>${esc(best.san)}</b></span>` : "");
+  if (!best) return;
+  if (S.mode !== "free") {
+    if (best.line) box.insertAdjacentHTML("beforeend", `<span class="muted small">${esc(best.line)}</span>`);
+    return;
+  }
+  box.insertAdjacentHTML("beforeend", `<div class="engine-choices"><span class="muted small">点候选线路逐步推演</span>` +
+    ev.lines.map((line, i) => `<button type="button" data-pv="${i}"><b>${esc(line.text)}</b> ${esc(line.line)}</button>`).join("") + "</div>");
+  box.querySelectorAll("[data-pv]").forEach((button) => {
+    button.onclick = async () => {
+      stopPlay();
+      const buttons = box.querySelectorAll("[data-pv]");
+      buttons.forEach((b) => { b.disabled = true; });
+      try {
+        const moves = await api("/api/line", { fen, moves: ev.lines[+button.dataset.pv].pv_uci });
+        if (!button.isConnected || S.mode !== "free" || !$("optEval").checked || currentFen() !== fen || !moves.length) return;
+        const { pos } = S.free;
+        S.free.moves.splice(pos, S.free.moves.length - pos, ...moves);
+        goto(pos + 1);
+      } catch (e) {
+        if (button.isConnected) showNotice(`读取引擎变化失败：${e.message}`);
+      } finally {
+        buttons.forEach((b) => { b.disabled = false; });
+      }
+    };
+  });
 }
 
 // ---------------------------------------------------------------- 练习
@@ -514,9 +567,12 @@ function renderAll() {
 }
 
 function renderTags() {
-  if (!S.line) { $("tagTop").innerHTML = ""; $("tagBottom").innerHTML = ""; return; }
-  const me = S.mode === "practice" ? S.practice.side : S.line.side;
+  const me = S.mode === "practice" ? S.practice.side : S.line?.side;
+  const fen = currentFen();
+  const state = S.legal.get(fen);
+  const turnLabel = state?.game_over ? (state.check && !state.legal.length ? "被将杀" : "和棋") : "行棋";
   const tag = (c) => `<span>${c === "w" ? "♔&#xFE0E; 白方" : "♚&#xFE0E; 黑方"}</span>` +
+    (S.mode === "free" && turnOf(fen) === c ? `<span class="you">${turnLabel}</span>` : "") +
     (c === me ? `<span class="you">${S.mode === "practice" ? "你" : "学习方"}</span>` : "") +
     (S.mode === "practice" && c !== me && S.practice.waiting ? `<span class="muted small">走棋中…</span>` : "");
   const top = S.flipped ? "w" : "b";
@@ -531,6 +587,14 @@ function currentOpening() {
 }
 
 function renderHead() {
+  if (S.mode === "free") {
+    $("pageTitle").textContent = "";
+    $("lineTitle").textContent = "自由推演";
+    const hit = S.index.get(epd(currentFen()))?.[0];
+    const opening = hit?.line.steps[hit.idx - 1].opening;
+    $("openingName").textContent = opening ? `${opening.eco} ${opening.cn || opening.en}` : "";
+    return;
+  }
   if (!S.line) return;
   const [kName, kCls] = KIND[S.line.kind] || KIND.main;
   $("lineKind").textContent = kName;
@@ -550,6 +614,24 @@ function commentHtml(text) {
 
 function renderComment() {
   const box = $("comment"), act = $("actions");
+  if (S.mode === "free") {
+    const { moves, pos } = S.free;
+    act.innerHTML = "";
+    if (!moves.length) {
+      box.innerHTML = '<span class="muted">点击或拖动棋子，轮流为白方和黑方走棋。</span>';
+      return;
+    }
+    box.innerHTML = '<div class="free-moves">' + moves.map((m, i) =>
+      `<button type="button" class="b-mv${pos === i + 1 ? " current" : ""}" data-i="${i + 1}">${esc(m.label)}</button>`).join(" ") + '</div>';
+    const list = box.querySelector(".free-moves");
+    const current = list.querySelector(".current");
+    if (current) list.scrollTop = current.offsetTop + current.offsetHeight - list.clientHeight;
+    list.onclick = (e) => {
+      const move = e.target.closest("[data-i]");
+      if (move) { stopPlay(); goto(+move.dataset.i); }
+    };
+    return;
+  }
   if (!S.line) { box.innerHTML = `<span class="muted">从左边的目录里选一条线路。</span>`; act.innerHTML = ""; return; }
   let html = "", btns = "";
   if (S.mode === "learn") {
@@ -633,6 +715,8 @@ function renderComment() {
 
 function renderBook() {
   const box = $("book");
+  $("bookTitle").textContent = S.mode === "free" ? "对应课程" : "线路";
+  if (S.mode === "free") { renderFreeMatches(box); return; }
   if (!S.line) { box.innerHTML = ""; $("lineCount").textContent = ""; return; }
   const st = steps();
   $("lineCount").textContent = `（${st.length} 个半步）`;
@@ -675,12 +759,38 @@ function renderBook() {
   }
 }
 
+function renderFreeMatches(box) {
+  box.scrollTop = 0;
+  const hits = otherLinesAt(currentFen());
+  $("lineCount").textContent = hits.length ? `（${hits.length} 条线路）` : "";
+  if (!hits.length) {
+    box.textContent = S.catalogMessage || (S.free.pos ? "课程库里暂时没有这个局面。" : "走出第一步后，这里会列出经过当前局面的课程。");
+    return;
+  }
+  const groups = new Map();
+  for (const hit of hits) {
+    if (!groups.has(hit.course)) groups.set(hit.course, []);
+    groups.get(hit.course).push(hit);
+  }
+  box.innerHTML = Array.from(groups, ([course, matches]) => {
+    const links = matches.map(({ line, idx }) => {
+      const query = new URLSearchParams({ course: course.id, line: line.id, step: idx });
+      const next = line.steps[idx];
+      return `<a href="/learn?${esc(query)}" target="_blank" rel="noopener" title="在新标签页打开这一步的讲解">${esc(line.title)}</a>` +
+        `<span class="small muted">${next ? `续走 ${esc(next.label)}` : "线路结束"}</span>`;
+    }).join("");
+    return `<details${groups.size === 1 || hits.length <= 6 ? " open" : ""}><summary>${esc(course.name)} <span class="muted small">${matches.length} 条线路</span></summary>` +
+      `<div class="course-links">${links}</div></details>`;
+  }).join("");
+}
+
 function renderNav() {
-  const learn = S.mode === "learn" && !!S.line;
+  const learn = S.mode === "free" || (S.mode === "learn" && !!S.line);
   for (const id of ["navStart", "navPrev", "navNext", "navEnd", "navPlay"]) $(id).disabled = !learn;
   if (learn && !S.explore) {
-    $("navStart").disabled = $("navPrev").disabled = S.pos === 0;
-    $("navNext").disabled = $("navEnd").disabled = S.pos >= steps().length;
+    $("navStart").disabled = $("navPrev").disabled = linePos() === 0;
+    $("navNext").disabled = $("navEnd").disabled = linePos() >= steps().length;
+    $("navPlay").disabled = !steps().length;
   }
   if (learn && S.explore) { $("navNext").disabled = true; $("navPlay").disabled = true; }
   $("navPlay").textContent = S.playTimer ? "⏸" : "⏵";
@@ -713,15 +823,32 @@ function renderTree() {
 }
 
 // ---------------------------------------------------------------- 切换
+function showNotice(message) {
+  $("lessonNotice").textContent = message;
+  $("lessonNotice").classList.toggle("hidden", !message);
+}
+
+function openFreeBoard() {
+  stopPlay();
+  S.mode = "free";
+  S.course = S.chapter = S.line = S.practice = S.explore = null;
+  S.flash = null;
+  S.flipped = false;
+  $("courseSel").value = "";
+  document.body.classList.add("free-board");
+  goto(S.free.pos);
+}
+
 function openLine(line, mode, pos) {
   stopPlay();
+  document.body.classList.remove("free-board");
   S.line = line;
   S.chapter = line.chapter;
   S.side = line.side;
   S.flipped = line.side === "b";
   S.explore = null;
   S.selected = null;
-  store("learnLast", keyOf(line));
+  S.flash = null;
   renderTree();
   if (mode === "practice") { startPractice(); return; }
   S.mode = "learn";
@@ -738,15 +865,22 @@ function setMode(mode) {
   goto(0);
 }
 
-function selectCourse(id) {
-  S.course = S.courses.find((c) => c.id === id) || S.courses[0];
-  buildIndex();
-  $("courseSum").textContent = S.course.summary || "";
-  renderTree();
-  if (S.course.error) {
-    $("tree").innerHTML = `<div class="error">这个课程文件有错误，没能载入：${esc(S.course.error)}</div>`;
-    $("courseProg").innerHTML = "";
+function selectCourse(id, lineId, step = 0) {
+  showNotice("");
+  const course = S.courses.find((c) => c.id === id);
+  const lines = course?.chapters.flatMap((ch) => ch.lines) || [];
+  if (!lines.length) {
+    openFreeBoard();
+    if (id) showNotice(course?.error || "这门课程暂时不可用，可以从顶栏选择其他课程。");
+    return;
   }
+  S.course = course;
+  $("courseSel").value = id;
+  $("courseSum").textContent = course.summary || "";
+  const line = lineId ? lines.find((l) => l.id === lineId) : lines[0];
+  const valid = line && Number.isInteger(step) && step >= 0 && step <= line.steps.length;
+  openLine(line || lines[0], "learn", valid ? step : 0);
+  if (!valid) showNotice("这条课程链接已失效，可以从目录选择其他线路。");
 }
 
 // ---------------------------------------------------------------- 启动
@@ -766,7 +900,13 @@ $("boardTheme").onchange = applyLook;
 $("optNext").checked = recall("learnNext") !== "0";
 $("optEval").checked = recall("learnEval") !== "0";
 $("optNext").onchange = () => { store("learnNext", $("optNext").checked ? "1" : "0"); renderBoard(); };
-$("optEval").onchange = () => { store("learnEval", $("optEval").checked ? "1" : "0"); if (S.mode === "learn") loadEval(currentFen()); renderAll(); };
+$("optEval").onchange = () => {
+  store("learnEval", $("optEval").checked ? "1" : "0");
+  if (S.mode !== "practice") loadEval(currentFen());
+  else renderComment();
+  renderBoard();
+  renderEngine();
+};
 // “显示讲解”（练习时）放在隐藏的 checkbox 里，面板里那个只是它的镜像
 document.body.insertAdjacentHTML("beforeend", `<input type="checkbox" id="optNotes" class="hidden">`);
 $("optNotes").checked = recall("learnNotes") !== "0";
@@ -783,14 +923,15 @@ $("sideSel").onchange = () => {
   if (S.mode === "practice") startPractice();
   else { S.flipped = S.side === "b"; renderAll(); }
 };
-$("courseSel").onchange = () => {
-  selectCourse($("courseSel").value);
-  if (S.course.error) return;
-  openLine(S.course.chapters[0].lines[0], "learn");
-};
+$("courseSel").onchange = () => selectCourse($("courseSel").value);
 
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, select, textarea")) return;
+  if (!$("promoModal").classList.contains("hidden")) {
+    if (e.key === "Escape") $("promoCancel").click();
+    return;
+  }
+  if (e.key === " " && e.target.closest("button, summary, a")) return;
   if (e.key === "ArrowLeft") { stopPlay(); step(-1); e.preventDefault(); }
   else if (e.key === "ArrowRight") { stopPlay(); step(1); e.preventDefault(); }
   else if (e.key === "Home") { $("navStart").click(); e.preventDefault(); }
@@ -803,36 +944,29 @@ document.addEventListener("keydown", (e) => {
 (async function init() {
   buildBoard();
   loadProgress();
-  try {
-    S.courses = await api("/api/learn/courses");
-  } catch (e) {
-    $("tree").innerHTML = `<div class="error">读取开局课程失败：${esc(e.message)}</div>`;
-    return;
-  }
-  $("courseSel").innerHTML = S.courses.map((c) =>
-    `<option value="${esc(c.id)}">${esc(c.name)}${c.eco ? `（${esc(c.eco)}）` : ""}${c.error ? "（有错误）" : ""}</option>`).join("");
   const params = new URLSearchParams(location.search);
-  const linked = params.has("course");
   const game = params.get("game"), ply = params.get("ply");
   if (/^[a-f0-9]{12}$/.test(game || "") && /^\d+$/.test(ply || "")) {
     $("reviewLink").href = "/?" + new URLSearchParams({ game, ply });
     $("reviewLink").textContent = "返回实战";
   }
-  const [cid, lid] = linked ? [params.get("course"), params.get("line")] : (recall("learnLast") || "").split("/");
-  if (!S.courses.length) {
-    $("tree").textContent = "还没有开局课程。";
+  if (!params.get("course")) openFreeBoard();
+  try {
+    S.courses = await api("/api/learn/courses");
+  } catch (e) {
+    S.catalogMessage = `读取开局课程失败：${e.message}`;
+    openFreeBoard();
     return;
   }
-  $("courseSel").value = S.courses.some((c) => c.id === cid) ? cid : S.courses[0].id;
-  selectCourse($("courseSel").value);
-  if (S.course.error) return;
-  const lines = S.course.chapters.flatMap((c) => c.lines);
-  const line = S.course.id === cid && lines.find((l) => l.id === lid);
-  const step = Number(params.get("step"));
-  const valid = line && Number.isInteger(step) && step >= 0 && step <= line.steps.length;
-  if (linked && !valid) {
-    $("lessonNotice").textContent = "这条课程链接已失效，可以从目录选择其他线路。";
-    $("lessonNotice").classList.remove("hidden");
+  buildIndex();
+  S.catalogMessage = S.courses.length ? "" : "还没有开局课程。";
+  $("courseSel").insertAdjacentHTML("beforeend", S.courses.map((c) =>
+    `<option value="${esc(c.id)}">${esc(c.name)}${c.eco ? `（${esc(c.eco)}）` : ""}${c.error ? "（有错误）" : ""}</option>`).join(""));
+  $("courseSel").disabled = !S.courses.length;
+  if (params.get("course")) {
+    selectCourse(params.get("course"), params.get("line"), Number(params.get("step")));
+  } else {
+    renderHead();
+    renderBook();
   }
-  if (lines.length) openLine(line || lines[0], "learn", linked && valid ? step : 0);
 })();

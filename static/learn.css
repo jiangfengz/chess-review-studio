@@ -1,6 +1,11 @@
 /* 开局库：目录 | 棋盘 | 讲解 三栏 */
 .learn { --board: min(calc(100vh - 170px), 640px); }
 .learn-layout { grid-template-columns: minmax(240px, 300px) auto minmax(320px, 420px); justify-content: center; }
+.free-board .tree-col, .free-board #modes, .free-board #lineKind, .free-board #actions { display: none; }
+@media (min-width: 901px) {
+  .free-board { --board: min(calc(100vh - 170px), calc(100vw - 356px), 640px); }
+  .free-board .learn-layout { grid-template-columns: auto minmax(300px, 420px); }
+}
 @media (max-width: 1320px) {
   .learn-layout { grid-template-columns: auto minmax(320px, 1fr); }
   .tree-col { grid-column: 1 / -1; order: 3; }
@@ -67,6 +72,17 @@ b.san { color: #f0e2c0; font-weight: 600; white-space: nowrap; }
 .explore-tag { font-weight: 700; color: #e39b2d; }
 .explore-line { font-variant-numeric: tabular-nums; }
 .note-box { background: rgba(91, 155, 213, .14); border: 1px solid rgba(91, 155, 213, .4); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.free-board .comment { min-height: 0; }
+.free-moves { position: relative; max-height: 7em; overflow-y: auto; }
+.free-moves button { border: 0; background: transparent; }
+.engine-choices { flex-basis: 100%; display: grid; gap: 3px; }
+.engine-choices button { cursor: pointer; border: 0; border-radius: 4px; background: var(--panel); padding: 4px 6px; text-align: left; }
+.engine-choices button:hover { color: var(--accent); }
+.engine-choices b { margin-right: 4px; }
+.free-board .book-card { min-height: 0; max-height: max(200px, 45vh); }
+.free-board .book details + details { border-top: 1px solid var(--border); }
+.free-board .book summary { cursor: pointer; padding: 5px 0; font-weight: 600; }
+.free-board .course-links { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; padding-left: 12px; }
 .msg { border-radius: 8px; padding: 6px 10px; font-size: 14px; }
 .msg.ok { background: rgba(127, 178, 74, .15); color: #bfe09a; }
 .msg.bad { background: rgba(214, 64, 58, .16); color: #ffc1bc; }
