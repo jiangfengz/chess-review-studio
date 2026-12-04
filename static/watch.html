@@ -17,6 +17,7 @@
   </header>
   <main class="watch-main">
     <div class="watch-heading"><h1>观赛分析</h1><div class="board-tools">
+      <button type="button" class="btn" id="openScreenshot" title="选择图片，或在观赛页直接按 Ctrl+V 粘贴截图">导入截图</button>
       <button type="button" class="btn" id="openSetup">摆棋分析</button>
       <button type="button" class="btn small" id="newGame">新一盘</button>
     </div></div>
@@ -87,13 +88,22 @@
     <form id="setupForm">
       <fieldset id="setupFields">
         <div class="section-head"><h2 id="setupTitle">摆棋分析</h2><button type="button" class="btn small" id="cancelSetup">取消</button></div>
-        <div class="setup-grid">
+        <div id="screenshotInput" hidden>
+          <button type="button" class="btn" id="chooseScreenshot">选择截图</button>
+          <input type="file" id="screenshotFile" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+          <span class="small muted">也可直接按 Ctrl+V 粘贴。请截全木色经典或蓝色彩绘棋盘。</span>
+          <p id="screenshotStatus" class="small" role="status"></p>
+        </div>
+        <div class="setup-grid" id="setupGrid">
           <div>
             <div class="board" id="setupBoard"><div class="squares" id="setupSquares" aria-label="摆棋棋盘"></div></div>
             <div class="board-tools setup-board-tools">
               <button type="button" class="btn small" id="setupClear">清空棋盘</button>
               <button type="button" class="btn small" id="setupStandard">标准开局</button>
               <button type="button" class="btn small" id="setupFlip">翻转棋盘</button>
+              <label id="screenshotOrientation" class="toggle" hidden>截图下方
+                <select id="screenshotBottom" class="mini"><option value="w">白方</option><option value="b">黑方</option></select>
+              </label>
             </div>
           </div>
           <div class="setup-options">
@@ -104,12 +114,23 @@
             </div>
             <p class="small muted" id="setupHint" role="status"></p>
             <div class="setup-turn">
-              <label>轮到谁走<select id="setupTurn"><option value="w">白方</option><option value="b">黑方</option></select></label>
+              <label>轮到谁走<select id="setupTurn" required><option value="" disabled hidden>请选择</option><option value="w">白方</option><option value="b">黑方</option></select></label>
               <label>当前回合（选填）<input id="setupNumber" type="number" min="1" step="1" placeholder="留空从 1 开始"></label>
             </div>
+            <details id="screenshotRights" hidden>
+              <summary>易位权与吃过路兵</summary>
+              <p>请按实际走子历史设置。中途局面默认无易位权和吃过路兵目标格。</p>
+              <div class="board-tools">
+                <label><input type="checkbox" value="K">白短易位</label>
+                <label><input type="checkbox" value="Q">白长易位</label>
+                <label><input type="checkbox" value="k">黑短易位</label>
+                <label><input type="checkbox" value="q">黑长易位</label>
+              </div>
+              <label>吃过路兵目标格 <select class="mini" id="screenshotEp"><option value="-">无</option></select></label>
+            </details>
             <p id="setupReplace" class="small muted" hidden>开始分析后，这个局面将替换当前观赛棋谱。</p>
             <p id="setupError" role="alert" hidden></p>
-            <button type="submit" class="btn primary">从此局面开始分析</button>
+            <button type="submit" class="btn primary" id="setupSubmit">从此局面开始分析</button>
           </div>
         </div>
       </fieldset>
@@ -120,6 +141,7 @@
   <script src="/static/board-view.js"></script>
   <script src="/static/evalbar.js"></script>
   <script src="/static/watch.js"></script>
+  <script src="/static/watch-screenshot.js"></script>
   <script src="/static/watch-setup.js"></script>
   <script src="/static/nav.js"></script>
 </body>

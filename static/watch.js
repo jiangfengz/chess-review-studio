@@ -120,7 +120,7 @@ function renderControls() {
   $("redo").textContent = preview ? "恢复试走" : "恢复末着";
   $("undo").disabled = busy || (preview ? !trialUndo.length : !atLiveEnd() || !end);
   $("redo").disabled = busy || (preview ? !trialRedo.length : !atLiveEnd() || !redoMoves.length);
-  $("newGame").disabled = $("openSetup").disabled = $("setupFields").disabled = busy;
+  $("newGame").disabled = $("openSetup").disabled = $("openScreenshot").disabled = $("setupFields").disabled = busy;
   $("notation").disabled = $("submitMove").disabled = !canPlay();
   const trial = game && !atLiveEnd();
   $("entryLabel").textContent = trial ? "推演着法" : "录入实战着法";
