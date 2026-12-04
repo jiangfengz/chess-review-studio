@@ -1,4 +1,4 @@
-"""观赛录棋和候选线路讲解。所有着法均从标准开局按顺序校验。"""
+"""观赛录棋和候选线路讲解。从观赛起点按顺序校验实战和推演着法。"""
 import re
 
 import chess
@@ -13,10 +13,31 @@ def push_step(board, move):
     return {"uci": move.uci(), "san": san, "label": label, "fen": board.fen()}
 
 
-def watch_board(moves, steps=None):
+def watch_board(moves, steps=None, start_fen=chess.STARTING_FEN):
     if not isinstance(moves, list):
         raise ValueError("观赛棋谱格式无效。")
-    board = chess.Board()
+    if not isinstance(start_fen, str) or len(start_fen.split()) != 6:
+        raise ValueError("起始局面格式无效。")
+    try:
+        board = chess.Board(start_fen)
+    except ValueError:
+        raise ValueError("起始局面格式无效，请检查局面设置。") from None
+    status = board.status()
+    if status & (chess.STATUS_NO_WHITE_KING | chess.STATUS_NO_BLACK_KING | chess.STATUS_TOO_MANY_KINGS):
+        raise ValueError("请给白方和黑方各摆一个王。")
+    if status & chess.STATUS_PAWNS_ON_BACKRANK:
+        raise ValueError("兵不能放在第 1 或第 8 横排。")
+    if status & (chess.STATUS_TOO_MANY_WHITE_PAWNS | chess.STATUS_TOO_MANY_BLACK_PAWNS |
+                 chess.STATUS_TOO_MANY_WHITE_PIECES | chess.STATUS_TOO_MANY_BLACK_PIECES):
+        raise ValueError("每方最多有 8 个兵、16 个棋子。")
+    if status & chess.STATUS_BAD_CASTLING_RIGHTS:
+        raise ValueError("请检查易位权，王和对应的车须在原位。")
+    if status & chess.STATUS_INVALID_EP_SQUARE:
+        raise ValueError("吃过路兵目标格与兵的位置或行棋方不符。")
+    if status & chess.STATUS_OPPOSITE_CHECK:
+        raise ValueError("未轮到走棋的一方正在被将军，请检查摆位和行棋方。")
+    if status != chess.STATUS_VALID:
+        raise ValueError("这个局面无法在实战中出现，请检查摆位和行棋方。")
     for token in moves:
         if not isinstance(token, str):
             raise ValueError("观赛棋谱含有无效着法。")

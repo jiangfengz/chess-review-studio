@@ -47,6 +47,29 @@
 .watch dialog { color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 9px; }
 .watch dialog::backdrop { background: rgb(0 0 0 / 55%); }
 #promotionOptions { margin: 12px 0; }
+#setupDialog { width: min(880px, calc(100% - 20px)); max-height: 94dvh; padding: clamp(12px, 2vw, 22px); }
+#setupFields { border: 0; padding: 0; margin: 0; min-width: 0; }
+#setupTitle { font-size: 20px; }
+.setup-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(265px, 1fr); gap: 18px; margin-top: 12px; }
+.setup-board-tools { margin-top: 8px; }
+#setupFlip { margin-left: auto; }
+.setup-options { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+#setupPalette { display: grid; gap: 5px; }
+.setup-pieces { display: grid; grid-template-columns: auto repeat(6, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.setup-pieces > span { color: var(--muted); font-size: 12px; }
+.setup-piece { display: grid; place-items: center; padding: 2px; aspect-ratio: 1; min-width: 0; border-radius: 5px;
+  background: #ada69a; border: 2px solid transparent; cursor: pointer; touch-action: none; }
+.setup-piece .piece { font-size: clamp(21px, 3vw, 34px); }
+.setup-piece[aria-pressed="true"], #setupTools [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.setup-turn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.setup-turn label { display: grid; gap: 3px; color: var(--muted); font-size: 13px; }
+.setup-turn :is(input, select) { width: 100%; min-width: 0; padding: 4px 8px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 5px; }
+#setupError { color: #ffb7aa; }
+.setup-options > .primary { justify-content: center; }
+@media (max-width: 650px) {
+  .setup-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #setupDialog { max-width: 450px; }
+}
 @media (max-width: 740px) {
   .watch-grid { grid-template-columns: minmax(0, 1fr); }
   .watch .topbar { flex-wrap: wrap; }

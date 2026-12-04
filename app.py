@@ -407,13 +407,14 @@ def watch_state():
         return jsonify(error="观赛棋谱格式无效。"), 400
     steps = []
     try:
-        board = watch_board(data.get("moves", []), steps)
+        board = watch_board(data.get("moves", []), steps, data.get("start_fen", chess.STARTING_FEN))
         if "entry" in data:
             enter_moves(board, data["entry"], steps)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
     outcome = _outcome(board)
-    return jsonify(moves=steps, fen=board.fen(), outcome=outcome, check=board.is_check(),
+    return jsonify(moves=steps, start_fen=board.root().fen(en_passant="fen"),
+                   fen=board.fen(), outcome=outcome, check=board.is_check(),
                    legal=[] if outcome else [m.uci() for m in board.legal_moves])
 
 
@@ -423,7 +424,7 @@ def watch_analysis():
     if not isinstance(data, dict):
         return jsonify(error="观赛棋谱格式无效。"), 400
     try:
-        board = watch_board(data.get("moves", []))
+        board = watch_board(data.get("moves", []), start_fen=data.get("start_fen", chess.STARTING_FEN))
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
     try:

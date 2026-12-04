@@ -16,7 +16,10 @@
     </nav>
   </header>
   <main class="watch-main">
-    <div class="watch-heading"><h1>观赛分析</h1><button type="button" class="btn small" id="newGame">新一盘</button></div>
+    <div class="watch-heading"><h1>观赛分析</h1><div class="board-tools">
+      <button type="button" class="btn" id="openSetup">摆棋分析</button>
+      <button type="button" class="btn small" id="newGame">新一盘</button>
+    </div></div>
     <div class="watch-grid">
       <section class="watch-left" aria-label="实战录入">
         <div class="board-heading"><strong id="positionLabel">开局</strong><span id="turn"></span></div>
@@ -80,11 +83,44 @@
       </section>
     </div>
   </main>
+  <dialog id="setupDialog" aria-labelledby="setupTitle">
+    <form id="setupForm">
+      <fieldset id="setupFields">
+        <div class="section-head"><h2 id="setupTitle">摆棋分析</h2><button type="button" class="btn small" id="cancelSetup">取消</button></div>
+        <div class="setup-grid">
+          <div>
+            <div class="board" id="setupBoard"><div class="squares" id="setupSquares" aria-label="摆棋棋盘"></div></div>
+            <div class="board-tools setup-board-tools">
+              <button type="button" class="btn small" id="setupClear">清空棋盘</button>
+              <button type="button" class="btn small" id="setupStandard">标准开局</button>
+              <button type="button" class="btn small" id="setupFlip">翻转棋盘</button>
+            </div>
+          </div>
+          <div class="setup-options">
+            <div id="setupPalette" aria-label="可放置的棋子"></div>
+            <div class="board-tools" id="setupTools">
+              <button type="button" class="btn small" data-tool="move">移动棋子</button>
+              <button type="button" class="btn small" data-tool="remove">移除棋子</button>
+            </div>
+            <p class="small muted" id="setupHint" role="status"></p>
+            <div class="setup-turn">
+              <label>轮到谁走<select id="setupTurn"><option value="w">白方</option><option value="b">黑方</option></select></label>
+              <label>当前回合（选填）<input id="setupNumber" type="number" min="1" step="1" placeholder="留空从 1 开始"></label>
+            </div>
+            <p id="setupReplace" class="small muted" hidden>开始分析后，这个局面将替换当前观赛棋谱。</p>
+            <p id="setupError" role="alert" hidden></p>
+            <button type="submit" class="btn primary">从此局面开始分析</button>
+          </div>
+        </div>
+      </fieldset>
+    </form>
+  </dialog>
   <dialog id="promotion"><h2>选择升变棋子</h2><div id="promotionOptions"></div><button class="btn small" id="cancelPromotion">取消</button></dialog>
   <script src="/static/pieces.js"></script>
   <script src="/static/board-view.js"></script>
   <script src="/static/evalbar.js"></script>
   <script src="/static/watch.js"></script>
+  <script src="/static/watch-setup.js"></script>
   <script src="/static/nav.js"></script>
 </body>
 </html>
